@@ -114,6 +114,11 @@ export const unicorn = (
 				// https://github.com/eslint-community/eslint-plugin-n/blob/master/docs/rules/no-process-exit.md
 				'unicorn/no-process-exit': 'off',
 
+				// Autofix rewrites non-DOM getAttribute('data-*') calls (e.g. Playwright
+				// Locator#getAttribute()) into invalid .dataset access when not directly awaited
+				// https://github.com/sindresorhus/eslint-plugin-unicorn/issues/2307
+				'unicorn/dom-node-dataset': 'off',
+
 				// ts-node can't load TypeScript's compliation of export-from
 				// https://github.com/privatenumber/esbuild-loader/issues/232#issuecomment-998487005
 				// Disable even warnings because of autofix
