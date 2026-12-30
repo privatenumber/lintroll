@@ -1,7 +1,9 @@
 import {
 	describe, test, expect, onTestFail,
 } from 'manten';
+import { ESLint } from 'eslint';
 import { createFixture } from 'fs-fixture';
+import { pvtnbr } from '#pvtnbr';
 import { createEslint } from '../utils/eslint.ts';
 
 describe('unicorn', () => {
@@ -94,5 +96,42 @@ export { size };
 		);
 
 		expect(hasLengthCheckError).toBe(false);
+	});
+
+	// Disabled because its autofix rewrites non-DOM getAttribute('data-*') calls
+	// (e.g. Playwright Locator#getAttribute()) into invalid .dataset access
+	// https://github.com/sindresorhus/eslint-plugin-unicorn/issues/2307
+	test('dom-node-dataset is disabled to avoid breaking non-DOM getAttribute()', async () => {
+		const code = [
+			'type Locator = { getAttribute: (name: string) => Promise<string | null> };',
+			'type Page = { locator: (selector: string) => Locator };',
+			'',
+			'export const pageId = (page: Page) => page.locator(\'li\').getAttribute(\'data-id\');',
+			'',
+		].join('\n');
+
+		await using fixture = await createFixture({
+			'repro.ts': code,
+		});
+
+		const eslintWithFix = new ESLint({
+			cwd: fixture.path,
+			baseConfig: pvtnbr(),
+			overrideConfigFile: true,
+			fix: true,
+		});
+
+		const [result] = await eslintWithFix.lintFiles(fixture.getPath('repro.ts'));
+
+		onTestFail(() => {
+			console.log(result.messages, result.output);
+		});
+
+		const hasDatasetError = result.messages.some(
+			message => message.ruleId === 'unicorn/dom-node-dataset',
+		);
+
+		expect(hasDatasetError).toBe(false);
+		expect(result.output).toBeUndefined();
 	});
 });
